@@ -26,7 +26,7 @@ small.h{color:#778;display:block;margin-top:3px}
 .ind1{padding-left:28px}.ind2{padding-left:46px}.ind3{padding-left:64px}
 .st .ind1,.bl .ind1{padding-left:0}
 .nested-under{margin-left:28px;border-left:2px solid #d0d8e4;padding-left:10px}
-.nt{background:#eaf2fb;border-left:4px solid #00529b;padding:6px 9px}
+.nt{background:#eaf2fb;border-left:4px solid #00529b;padding:6px 9px}.nt.ind1{margin-left:28px}.nt.ind2{margin-left:46px}.nt.ind3{margin-left:64px}
 .fg{margin:6px 0;text-align:center}.fg img,.ph{border:1px solid #c8d0da;display:inline-block;max-width:100%}.ph{color:#889;padding:55px 0;background:#f4f6f9;text-align:center}.fg figcaption{font:italic 9pt Calibri,Arial,sans-serif;color:#555;margin-top:3px;text-align:center}
 .t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5pt}.t td,.t th{border:1px solid #cfd6df;padding:4px 6px;vertical-align:top;overflow-wrap:anywhere}.t th{background:#003366;color:#fff;text-align:left}.t tr:nth-child(odd) td{background:#f8fafc}.t tr:nth-child(even) td{background:#f4f7fa}.t td:first-child{font-weight:600}
 .tt{font:700 14pt Calibri,Carlito,Arial,sans-serif;color:#003366;text-align:center;border-bottom:1.5px solid #003366;padding-bottom:4px;margin-bottom:12px}
@@ -40,12 +40,14 @@ small.h{color:#778;display:block;margin-top:3px}
 .richedit{min-height:72px;border:1px solid #c3ccd8;border-radius:4px;padding:6px 8px;background:#fff;font:inherit;line-height:1.45;white-space:pre-wrap;outline:none}
 .richedit:focus{border-color:#0b63b6;box-shadow:0 0 0 2px #0b63b633}
 .richedit b,.richedit strong{font-weight:700}.richedit i,.richedit em{font-style:italic}.richedit code{font:9.5pt Consolas,monospace;background:#eef1f5;padding:0 3px}
+#sv{font-size:12px;opacity:.9;margin-left:4px}
+.ov{position:fixed;inset:0;background:#0007;z-index:100;display:flex;align-items:center;justify-content:center}.ov>div{background:#fff;border-radius:8px;padding:14px;max-width:480px;width:92%;max-height:80vh;overflow:auto;box-shadow:0 8px 30px #0006}
 @page{size:A4;margin:0}
 @media print{.u.on{outline:none}html,body{height:auto;display:block;background:#fff}.top,#ed,.noprint{display:none!important}main{display:block}#pv{overflow:visible;padding:0}#pages{zoom:1!important;width:auto}.page{margin:0;box-shadow:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(max-width:800px){main{grid-template-columns:1fr}#ed{max-height:50vh}}
 </style></head><body>
 <div class="top"><b>User Guidance Generator</b>
-<button id="bNew">Baru</button><button id="bHelp">Cara pakai</button><button id="bSave">Simpan proyek</button><label class="btn">Buka proyek<input type="file" accept=".json" id="fOpen" hidden></label>
+<button id="bNew">Baru</button><button id="bHelp">Cara pakai</button><button id="bSave">Simpan proyek</button><label class="btn">Buka proyek<input type="file" accept=".json" id="fOpen" hidden></label><button id="bHist" title="Pulihkan dari cadangan otomatis">Riwayat</button><span id="sv" class="noprint"></span>
 <span style="flex:1"></span>Zoom <input type="range" id="zm" min="40" max="130" value="85" style="width:90px">
 <button id="bDoc">Export Word (.docx)</button><button id="bPdf" class="pri">Export PDF</button></div>
 <main><div id="ed"></div><div id="pv"><div id="pages"></div></div></main>
@@ -81,6 +83,7 @@ function model(){const c=[0,0,0],M=[];let ch=0,fig=0,cont=null,ref=0;
   else if(b.t=='steps'){o.items=b.x.split('\n').filter(s=>s.trim());if(b.cont&&cont){o.ref=cont.ref;o.start=cont.next}else{o.ref=++ref;o.start=+b.start||1}cont={ref:o.ref,next:o.start+o.items.length}}
   else if(b.t=='img'&&b.cap){fig++;o.fig='Gambar '+(ch?ch+'.':'')+fig}
   M.push(o)}return M}
+const tas=b=>b.ta?` style="text-align:${b.ta}"`:'';
 const imgDim=b=>{let w=(b.w||80)/100*CWP,h=w*(b.r||.35);if(h>860){w*=860/h;h=860}return[w,h]};
 const rows=b=>{const r=b.x.split('\n').filter(l=>l.trim()).map(l=>l.split(/\t|\|/).map(s=>s.trim())),n=Math.max(1,...r.map(x=>x.length));return{r:r.map(x=>Array.from({length:n},(_,i)=>x[i]||'')),n}};
 
@@ -88,10 +91,10 @@ const rows=b=>{const r=b.x.split('\n').filter(l=>l.trim()).map(l=>l.split(/\t|\|
 function units(M){const U=[];let tb=0;
  for(const o of M){const b=o.b,u=h=>U.push({h:`<div class="u" data-b="${b.id}">${h}</div>`,b:b.id});
   if(o.l!=null){U.push({h:`<div class="u" data-b="${b.id}"><div class="h h${o.l+1}">${esc((o.num?o.num+' ':'')+b.x)}</div></div>`,keep:1,hd:{l:o.l,t:(o.num?o.num+' ':'')+b.x},h1:o.l==0,b:b.id})}
-  else if(b.t=='p'){const ic=b.ind?` ind${b.ind}`:'';u(`<p class="${ic.trim()}">${inl(b.x)}</p>`);}
-  else if(b.t=='note'){const ic=b.ind?` ind${b.ind}`:'';u(`<div class="nt${ic}"><b>Catatan:</b> ${inl(b.x)}</div>`);}
-  else if(b.t=='steps'){const ic=b.ind?` ind${b.ind}`:'';o.items.forEach((s,i)=>u(`<div class="st${ic}"><b>${o.start+i}.</b><span>${inl(s)}</span></div>`));}
-  else if(b.t=='bl'){const ic=b.ind?` ind${b.ind}`:'';b.x.split('\n').filter(s=>s.trim()).forEach(s=>u(`<div class="st${ic}"><b>•</b><span>${inl(s)}</span></div>`));}
+  else if(b.t=='p'){const ic=b.ind?` ind${b.ind}`:'';u(`<p class="${ic.trim()}"${tas(b)}>${inl(b.x)}</p>`);}
+  else if(b.t=='note'){const ic=b.ind?` ind${b.ind}`:'';u(`<div class="nt${ic}"${tas(b)}><b>Catatan:</b> ${inl(b.x)}</div>`);}
+  else if(b.t=='steps'){const ic=b.ind?` ind${b.ind}`:'';o.items.forEach((s,i)=>u(`<div class="st${ic}"><b>${o.start+i}.</b><span${tas(b)}>${inl(s)}</span></div>`));}
+  else if(b.t=='bl'){const ic=b.ind?` ind${b.ind}`:'';b.x.split('\n').filter(s=>s.trim()).forEach(s=>u(`<div class="st${ic}"><b>•</b><span${tas(b)}>${inl(s)}</span></div>`));}
   else if(b.t=='pb')U.push({brk:1,h:''});
   else if(b.t=='img'){const[w,h]=imgDim(b);u(`<figure class="fg" style="margin:6px 0;text-align:${b.al}">${b.src?`<img src="${b.src}" style="width:${w}px;height:${h}px">`:`<div class="ph" style="width:${w}px">Gambar belum diunggah</div>`}${o.fig?`<figcaption>${o.fig} — ${esc(b.cap)}</figcaption>`:''}</figure>`)}
   else if(b.t=='tb'){const{r,n}=rows(b),cg=`<colgroup>${`<col style="width:${100/n}%">`.repeat(n)}</colgroup>`,id=++tb,ic=b.ind?` ind${b.ind}`:'';
@@ -110,7 +113,41 @@ function pageHtml(P){let h='',i=0;while(i<P.length){const u=P[i];
   else h+=u.h;i++}return h}
 const pg=(inner,n,cls='')=>`<section class="page ${cls}"><div class="hd">${esc(S.meta.hdr)}</div><div class="bd">${inner}</div><div class="ft"><div class="pn">${n}</div><div class="fl">${esc(S.meta.ftr)}</div></div></section>`;
 
-let timer;function upd(){clearTimeout(timer);timer=setTimeout(render,250);try{localStorage.ugAuto=JSON.stringify(S)}catch(e){}}
+let timer;function upd(){clearTimeout(timer);timer=setTimeout(render,250);queueSave()}
+/* ---------- simpan otomatis: IndexedDB + localStorage + cadangan bergulir ---------- */
+const DBN='ugDB',MAXBK=12,BKGAP=120000;
+let dbp=null,saveT=null,dirty=false,lastBk=0;
+const idb=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('bk'))d.createObjectStore('bk',{keyPath:'ts'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))}catch(e){rej(e)}}).catch(e=>{dbp=null;throw e}));
+const tx=async(store,mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(store,mode);let out;const rq=fn(t.objectStore(store));if(rq)rq.onsuccess=()=>{out=rq.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error)})};
+function setSv(txt,err){const e=document.getElementById('sv');if(!e)return;e.textContent=txt;e.style.color=err?'#ffb4b4':'';e.style.fontWeight=err?'700':''}
+const hhmm=()=>new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function queueSave(){dirty=true;setSv('Menyimpan…');clearTimeout(saveT);saveT=setTimeout(saveNow,400)}
+async function saveNow(){clearTimeout(saveT);if(!dirty||!S)return;dirty=false;
+ const ts=Date.now(),json=JSON.stringify(S);let ls=true,ix=true;
+ try{localStorage.ugAuto=json;localStorage.ugAutoTs=ts}catch(e){ls=false}
+ try{await tx('kv','readwrite',s=>s.put({ts,json},'cur'))}catch(e){ix=false}
+ if(!ls&&!ix){dirty=true;saveT=setTimeout(saveNow,5000);setSv('⚠ GAGAL menyimpan otomatis! Klik "Simpan proyek" untuk unduh .json',true);return}
+ if(ix&&ts-lastBk>BKGAP)await backupNow('otomatis',json,ts);
+ setSv('✓ Tersimpan '+hhmm())}
+async function backupNow(why,json,ts){try{json=json||JSON.stringify(S);ts=ts||Date.now();
+ await tx('bk','readwrite',s=>s.put({ts,why,json,n:S.blocks.length,title:(S.meta.sub||S.meta.title||'')}));lastBk=ts;
+ const keys=await tx('bk','readonly',s=>s.getAllKeys());
+ if(keys.length>MAXBK){const del=keys.sort((a,b)=>a-b).slice(0,keys.length-MAXBK);await tx('bk','readwrite',s=>{del.forEach(k=>s.delete(k))})}}catch(e){}}
+async function loadSaved(){let best=null;
+ try{const j=localStorage.ugAuto;if(j){const o=JSON.parse(j);if(o&&o.blocks)best={ts:+localStorage.ugAutoTs||0,S:o}}}catch(e){}
+ try{const r=await tx('kv','readonly',s=>s.get('cur'));if(r&&r.json){const o=JSON.parse(r.json);if(o&&o.blocks&&(!best||r.ts>=best.ts))best={ts:r.ts,S:o}}}catch(e){}
+ return best&&best.S}
+function adopt(o){const d=sample();S=o;if(!S.meta)S.meta=d.meta;if(!Array.isArray(S.blocks))S.blocks=[];uid=Math.max(0,...S.blocks.map(b=>b.id||0))+1;sel=null}
+async function showHist(){await saveNow();let list=[];try{list=await tx('bk','readonly',s=>s.getAll())}catch(e){}
+ list.sort((a,b)=>b.ts-a.ts);const ov=document.createElement('div');ov.className='ov noprint';
+ ov.innerHTML=`<div><b>Riwayat cadangan otomatis</b><small class="h">Dokumen tersimpan otomatis di browser ini. Cadangan dibuat tiap beberapa menit dan sebelum dokumen diganti (maks. ${MAXBK} terakhir).</small>`+(list.length?list.map(x=>`<div class="row" style="justify-content:space-between;border-top:1px solid #e3e8ef;padding:6px 0"><span>${new Date(x.ts).toLocaleString('id-ID')}<br><small class="h">${esc(x.title||'(tanpa judul)')} · ${x.n} blok · ${esc(x.why||'')}</small></span><button data-ts="${x.ts}">Pulihkan</button></div>`).join(''):'<p>Belum ada cadangan.</p>')+`<div class="row" style="justify-content:flex-end;margin-top:8px"><button data-close="1">Tutup</button></div></div>`;
+ ov.onclick=async e=>{const t=e.target;if(t===ov||t.dataset.close)return ov.remove();if(!t.dataset.ts)return;const it=list.find(x=>x.ts==t.dataset.ts);
+  if(!it||!confirm('Pulihkan cadangan ini? Dokumen saat ini dicadangkan dulu.'))return;
+  await backupNow('sebelum pemulihan');adopt(JSON.parse(it.json));edit();render();queueSave();ov.remove()};
+ document.body.appendChild(ov)}
+const flushSave=()=>{if(!dirty||!S)return;try{localStorage.ugAuto=JSON.stringify(S);localStorage.ugAutoTs=Date.now()}catch(e){}saveNow()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushSave()});
+addEventListener('pagehide',flushSave);addEventListener('beforeunload',flushSave);
 function render(){const m=S.meta,M=model(),U=units(M),mz=$('#mz');
  mz.innerHTML=U.map(u=>u.h||'').join('');[...mz.children].forEach((el,i)=>{const k=U.filter(u=>u.h)[i];if(k)k.ht=el.offsetHeight});
  U.filter(u=>!u.h).forEach(u=>u.ht=0);mz.innerHTML='';
@@ -159,13 +196,14 @@ const fmtBtns=()=>`<button type="button" data-fmt="b" title="Tebal (Bold)"><b>B<
  DD('color','Warna',[['','✕ Warna default'],['#c00000','Merah'],['#0066cc','Biru'],['#008000','Hijau'],['#b36b00','Oranye'],['#6b2d8b','Ungu'],['#333333','Abu gelap'],['#000000','Hitam']])+
  DD('size','Size',[['','✕ Size default']].concat([9,10,11,12,14,16,18].map(n=>[n,n])))+
  DD('hi','Highlight',[['','✕ Hapus highlight'],['#ffff00','Kuning'],['#90EE90','Hijau muda'],['#ADD8E6','Biru muda'],['#FFB6C1','Pink'],['#FFD580','Oranye muda']]);
+const taOpts=v=>[['','Kiri'],['center','Tengah'],['right','Kanan'],['justify','Kiri-kanan (justify)']].map(([k,t])=>`<option value="${k}" ${(v||'')==k?'selected':''}>${t}</option>`).join('');
 const indOpts=v=>[0,1,2,3].map(n=>`<option value="${n}" ${+(v||0)==n?'selected':''}>${n===0?'Tidak':n}</option>`).join('');
 const TN={h1:'Judul bab (H1)',h2:'Sub-bab (H2)',h3:'Sub-sub-bab (H3)',p:'Paragraf',steps:'Langkah bernomor',bl:'Bullet',img:'Gambar',tb:'Tabel',note:'Catatan',pb:'Halaman baru'};
 function card(b,pad){let x='';const t=b.t;
  if(/^h/.test(t))x=`<input data-k="x" value="${esc(b.x)}">`;
- else if(t=='p'||t=='note')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select></div><small class="h">Edit seperti di preview. Select teks → pakai toolbar (B I U S, Font, Warna, Size, Highlight).</small>`;
- else if(t=='steps')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label><input type="checkbox" data-k="cont" ${b.cont?'checked':''}> lanjut nomor sebelumnya</label> mulai dari <input type="number" data-k="start" value="${b.start||1}" style="width:60px"></div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select></div><small class="h">Enter = langkah baru. Select teks lalu pakai toolbar. Indent membuat langkah menjorok ke kanan (berguna di bawah langkah lain atau di dalam sub-bab).</small>`;
- else if(t=='bl')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select></div><small class="h">Enter = poin baru. Pakai Indent supaya bullet berada di bawah langkah (sejajar teks langkah).</small>`;
+ else if(t=='p'||t=='note')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Edit seperti di preview. Select teks → pakai toolbar (B I U S, Font, Warna, Size, Highlight).</small>`;
+ else if(t=='steps')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label><input type="checkbox" data-k="cont" ${b.cont?'checked':''}> lanjut nomor sebelumnya</label> mulai dari <input type="number" data-k="start" value="${b.start||1}" style="width:60px"></div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Enter = langkah baru. Select teks lalu pakai toolbar. Indent membuat langkah menjorok ke kanan (berguna di bawah langkah lain atau di dalam sub-bab).</small>`;
+ else if(t=='bl')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Enter = poin baru. Pakai Indent supaya bullet berada di bawah langkah (sejajar teks langkah).</small>`;
  else if(t=='tb')x=`<div class="fmt">${fmtBtns()}</div><textarea data-k="x" rows="5" style="font-family:monospace;white-space:pre">${esc(b.x)}</textarea><div class="row"><label><input type="checkbox" data-k="hd" ${b.hd?'checked':''}> baris pertama = header</label> <label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select></div><small class="h">1 baris = 1 baris tabel, kolom dipisah | atau Tab. Indent agar tabel sejajar di bawah langkah/bullet.</small>`;
  else if(t=='img')x=`${b.src?`<img class="thumb" src="${b.src}">`:'<small class="h">Belum ada gambar. Tip: copy screenshot lalu tekan Ctrl+V.</small>'}<div class="row"><label class="btn">Pilih file gambar<input type="file" accept="image/*" data-f hidden></label> <small class="h" style="margin:0">atau drag-drop / Ctrl+V</small></div>
   <div class="row"><input data-k="cap" placeholder="Keterangan gambar (opsional, otomatis diberi nomor)" value="${esc(b.cap||'')}"></div>
@@ -180,7 +218,7 @@ function edit(){const m=S.meta,f=(k,l)=>`<label>${l}</label><input data-m="${k}"
  let hide=99,cards='',help=localStorage.ugHelp!='0';
  for(const b of S.blocks){const l=/^h[123]$/.test(b.t)?+b.t[1]-1:null;if(l!=null&&l<=hide)hide=99;
   if(hide==99||b.id==sel)cards+=card(b,l!=null?l:(S.blocks.indexOf(b)>=0?lvOf(b):0));if(l!=null&&b.fold&&hide==99)hide=l}
- $('#ed').innerHTML=(help?`<div class="help"><b>Cara bikin user guidance</b><ol><li>Klik <b>Pengaturan dokumen</b> di bawah: isi judul cover, header, footer.</li><li>Tambah blok dengan tombol <b>+</b>. Blok baru masuk <i>setelah blok yang sedang dipilih</i>. Susunan umum: Bab, Sub-bab, lalu Paragraf / Langkah / Gambar.</li><li>Klik sebuah blok untuk membuka dan mengedit (yang lain otomatis ciut). Klik teks di preview kanan untuk lompat ke blok-nya.</li><li>Screenshot: pilih blok Gambar, lalu <b>Ctrl+V</b>. Atur lebar dengan slider.</li><li>Indent: di blok Langkah / Bullet / Paragraf / Tabel, pilih Indent 1–3 supaya konten menjorok sejajar dengan teks langkah di atasnya.</li><li>Formatting: tombol <b>B</b> <i>I</i> <code>&lt;/&gt;</code> di atas textarea untuk tebal / miring / kode.</li><li>Daftar isi dan nomor halaman terisi otomatis. Export di kanan atas.</li></ol><button data-a="hidehelp">Sembunyikan panduan</button></div>`:'')+
+ $('#ed').innerHTML=(help?`<div class="help"><b>Cara bikin user guidance</b><ol><li>Klik <b>Pengaturan dokumen</b> di bawah: isi judul cover, header, footer.</li><li>Tambah blok dengan tombol <b>+</b>. Blok baru masuk <i>setelah blok yang sedang dipilih</i>. Susunan umum: Bab, Sub-bab, lalu Paragraf / Langkah / Gambar.</li><li>Klik sebuah blok untuk membuka dan mengedit (yang lain otomatis ciut). Klik teks di preview kanan untuk lompat ke blok-nya.</li><li>Screenshot: pilih blok Gambar, lalu <b>Ctrl+V</b>. Atur lebar dengan slider.</li><li>Indent: di blok Langkah / Bullet / Paragraf / Catatan / Tabel, pilih Indent 1–3 supaya konten menjorok sejajar dengan teks langkah di atasnya. Perataan teks (kiri / tengah / kanan / kiri-kanan) ada di sebelah Indent.</li><li>Formatting: tombol <b>B</b> <i>I</i> <code>&lt;/&gt;</code> di atas textarea untuk tebal / miring / kode.</li><li>Daftar isi dan nomor halaman terisi otomatis. Export di kanan atas.</li></ol><button data-a="hidehelp">Sembunyikan panduan</button></div>`:'')+
  `<details class="set"><summary>Pengaturan dokumen (cover, header, footer)</summary>${f('title','Judul cover')}${f('sub','Sub-judul cover')}${f('hdr','Teks header')}${f('ftr','Teks footer')}
  <label>Gambar cover (full halaman A4)</label>
  <div class="row">${m.cover?`<img class="thumb" src="${coverSrc(m.cover)}" style="max-height:60px;border:1px solid #ccd">`:'<small class="h">Belum ada cover</small>'}
@@ -208,7 +246,7 @@ ed.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.rich)
 ed.addEventListener('blur',e=>{const t=e.target;if(!t.dataset||!t.dataset.rich)return;const c=t.closest('.card');if(!c)return;const b=S.blocks.find(x=>x.id==c.dataset.id);if(b){b.x=htmlToMarkup(t.innerHTML);upd()}},true);
 ed.addEventListener('change',e=>{const t=e.target,c=t.closest('.card');
   if(t.id=='fCov'&&t.files[0])return readImg(t.files[0],(d)=>{S.meta.cover=d.src;upd();render()});
- if(t.dataset.m&&t.type=='checkbox'||t.dataset.k=='cont'||t.dataset.k=='hd'||t.dataset.k=='ind')render();if('f' in t.dataset&&t.files[0])setImg(c.dataset.id,t.files[0]);if(t.dataset.k=='al')render()});
+ if(t.dataset.m&&t.type=='checkbox'||t.dataset.k=='cont'||t.dataset.k=='hd'||t.dataset.k=='ind'||t.dataset.k=='ta')render();if('f' in t.dataset&&t.files[0])setImg(c.dataset.id,t.files[0]);if(t.dataset.k=='al')render()});
 const closeDD=()=>document.querySelectorAll('.dd.open').forEach(d=>d.classList.remove('open'));
 document.addEventListener('click',e=>{if(!e.target.closest('.dd'))closeDD()});
 const clearFmt=(rich,a)=>{const SC='#010203',E=(k,v)=>document.execCommand(k,false,v);
@@ -260,9 +298,10 @@ function markPv(){document.querySelectorAll('.u.on').forEach(e=>e.classList.remo
 $('#pages').addEventListener('click',e=>{const u=e.target.closest('.u[data-b]');if(!u)return;sel=u.dataset.b;edit();markPv();const c=$('#ed').querySelector(`[data-id="${sel}"]`);if(c)c.scrollIntoView({block:'nearest'})});
 $('#bHelp').onclick=()=>{localStorage.ugHelp='1';edit();$('#ed').scrollTop=0};
 /* ---------- proyek, PDF ---------- */
-$('#bNew').onclick=()=>{if(confirm('Mulai dokumen baru dari template? Perubahan yang belum disimpan akan hilang.')){S=sample();sel=null;edit();upd();render()}};
+$('#bNew').onclick=async()=>{if(confirm('Mulai dokumen baru dari template? Dokumen saat ini otomatis dicadangkan dan bisa dipulihkan lewat tombol Riwayat.')){await saveNow();await backupNow('sebelum dokumen baru');adopt(sample());edit();upd();render()}};
+$('#bHist').onclick=showHist;
 $('#bSave').onclick=()=>dl(new Blob([JSON.stringify(S)],{type:'application/json'}),(S.meta.sub||'user-guidance').replace(/[^\w-]+/g,'_')+'.json');
-$('#fOpen').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{S=JSON.parse(t);uid=Math.max(0,...S.blocks.map(b=>b.id))+1;edit();upd();render()})};
+$('#fOpen').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.blocks))throw new Error('format bukan proyek User Guidance');await saveNow();await backupNow('sebelum buka file');adopt(o);edit();upd();render()}catch(err){alert('Gagal membuka proyek: '+err.message)}};
 $('#bPdf').onclick=()=>{render();toast('Di dialog print: Destination = "Save as PDF", Margins = None, centang "Background graphics".',9000);setTimeout(print,150)};
 $('#zm').oninput=e=>$('#pages').style.zoom=e.target.value/100;
 function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},30000)}
@@ -272,6 +311,7 @@ const u8=d=>Uint8Array.from(atob(d.split(',')[1]),c=>c.charCodeAt(0)),ityp=d=>/p
 async function toDocx(){
  const{Document,Packer,Paragraph:P,TextRun:R,HeadingLevel:HL,ImageRun,Table,TableRow,TableCell,WidthType:WT,ShadingType,AlignmentType:AL,Header,Footer,PageNumber,NumberFormat,TabStopType,LeaderType,TableOfContents,BorderStyle:BS,LevelFormat:LF,PageBreak,HorizontalPositionRelativeFrom:HP,VerticalPositionRelativeFrom:VP,TextWrappingType:TW}=docx;
  const m=S.meta,M=model(),CW=8306,F='Calibri',px2tw=1440/96;
+ const TA=b=>({center:AL.CENTER,right:AL.RIGHT,justify:AL.JUSTIFIED}[b.ta]),IP=[0,420,690,960],IS=[0,240,510,780];
  const runs=(t,o={})=>{
   const PAT=[[/\*\*(.+?)\*\*/,m=>({bold:true}),1],[/__(.+?)__/,m=>({underline:{}}),1],[/~~(.+?)~~/,m=>({strike:true}),1],[/\*(.+?)\*/,m=>({italics:true}),1],[/`(.+?)`/,m=>({font:'Consolas'}),1,true],
    [/\{c:([#\w]+)\}(.+?)\{\/c\}/,m=>({color:m[1].replace(/^#/,'')}),2],[/\{s:(\d+)\}(.+?)\{\/s\}/,m=>({size:+m[1]*2}),2],[/\{h:([#\w]+)\}(.+?)\{\/h\}/,m=>({shading:{type:ShadingType.CLEAR,color:'auto',fill:m[1].replace(/^#/,'').toUpperCase()}}),2],[/\{f:([\w\s-]+)\}(.+?)\{\/f\}/,m=>({font:m[1].trim()}),2]];
@@ -287,15 +327,15 @@ async function toDocx(){
  const body=[];
  for(const o of M){const b=o.b;
   if(o.l!=null)body.push(new P({heading:[HL.HEADING_1,HL.HEADING_2,HL.HEADING_3][o.l],pageBreakBefore:o.l==0&&m.h1b&&body.length>0,numbering:m.num?{reference:'hd',level:o.l}:undefined,children:[new R({text:b.x})]}));
-  else if(b.t=='p')body.push(new P({children:runs(b.x)}));
-  else if(b.t=='note')body.push(new P({shading:{type:ShadingType.CLEAR,fill:'EAF2FB',color:'auto'},border:{left:{style:BS.SINGLE,size:24,color:'00529B',space:6}},indent:{left:140},spacing:{before:80,after:120},children:[...runs('Catatan: ',{bold:true}),...runs(b.x)]}));
-  else if(b.t=='steps')o.items.forEach(s=>body.push(new P({numbering:{reference:'s'+o.ref,level:0},children:runs(s)})));
-  else if(b.t=='bl')b.x.split('\n').filter(s=>s.trim()).forEach(s=>body.push(new P({numbering:{reference:'bl',level:0},children:runs(s)})));
+  else if(b.t=='p')body.push(new P({alignment:TA(b),indent:{left:IP[b.ind||0]},children:runs(b.x)}));
+  else if(b.t=='note')body.push(new P({alignment:TA(b),shading:{type:ShadingType.CLEAR,fill:'EAF2FB',color:'auto'},border:{left:{style:BS.SINGLE,size:24,color:'00529B',space:6}},indent:{left:140+IP[b.ind||0]},spacing:{before:80,after:120},children:[...runs('Catatan: ',{bold:true}),...runs(b.x)]}));
+  else if(b.t=='steps')o.items.forEach(s=>body.push(new P({alignment:TA(b),indent:{left:540+IS[b.ind||0],hanging:360},numbering:{reference:'s'+o.ref,level:0},children:runs(s)})));
+  else if(b.t=='bl')b.x.split('\n').filter(s=>s.trim()).forEach(s=>body.push(new P({alignment:TA(b),indent:{left:540+IS[b.ind||0],hanging:270},numbering:{reference:'bl',level:0},children:runs(s)})));
   else if(b.t=='pb')body.push(new P({children:[new PageBreak()]}));
   else if(b.t=='img'){const[w,h]=imgDim(b);body.push(new P({alignment:{left:AL.LEFT,center:AL.CENTER,right:AL.RIGHT}[b.al],keepNext:!!o.fig,spacing:{before:80,after:60},children:b.src?[new ImageRun({type:ityp(b.src),data:u8(b.src),transformation:{width:Math.round(w),height:Math.round(h)},altText:{name:'gambar',title:b.cap||'gambar',description:b.cap||'gambar'}})]:[new R({text:'[Gambar belum diunggah]',italics:true,font:F})]}));
    if(o.fig)body.push(new P({alignment:AL.CENTER,spacing:{after:120},children:[new R({text:o.fig+' — '+b.cap,italics:true,size:18,color:'555555',font:F})]}))}
-  else if(b.t=='tb'){const{r,n}=rows(b),cw=Math.floor(CW/n),bd={style:BS.SINGLE,size:4,color:'CFD6DF'},bds={top:bd,bottom:bd,left:bd,right:bd};
-   body.push(new Table({width:{size:cw*n,type:WT.DXA},columnWidths:Array(n).fill(cw),rows:r.map((x,i)=>{const H=b.hd&&i==0;return new TableRow({tableHeader:H,cantSplit:true,children:x.map((c,j)=>new TableCell({width:{size:cw,type:WT.DXA},borders:bds,margins:{top:60,bottom:60,left:100,right:100},shading:{type:ShadingType.CLEAR,color:'auto',fill:H?'003366':i%2?'F8FAFC':'F4F7FA'},children:[new P({children:runs(c,H?{bold:true,color:'FFFFFF',size:19}:{size:19,bold:j==0})})]}))})})}));body.push(new P({spacing:{after:80},children:[]}))}}
+  else if(b.t=='tb'){const{r,n}=rows(b),ti=IP[b.ind||0],cw=Math.floor((CW-ti)/n),bd={style:BS.SINGLE,size:4,color:'CFD6DF'},bds={top:bd,bottom:bd,left:bd,right:bd};
+   body.push(new Table({indent:{size:ti,type:WT.DXA},width:{size:cw*n,type:WT.DXA},columnWidths:Array(n).fill(cw),rows:r.map((x,i)=>{const H=b.hd&&i==0;return new TableRow({tableHeader:H,cantSplit:true,children:x.map((c,j)=>new TableCell({width:{size:cw,type:WT.DXA},borders:bds,margins:{top:60,bottom:60,left:100,right:100},shading:{type:ShadingType.CLEAR,color:'auto',fill:H?'003366':i%2?'F8FAFC':'F4F7FA'},children:[new P({children:runs(c,H?{bold:true,color:'FFFFFF',size:19}:{size:19,bold:j==0})})]}))})})}));body.push(new P({spacing:{after:80},children:[]}))}}
  const pageP={size:{width:11906,height:16838},margin:{top:1440,bottom:1440,left:1800,right:1800,header:720,footer:720}};
  const hdr=()=>new Header({children:[new P({alignment:AL.CENTER,children:[new R({text:m.hdr,font:'Times New Roman',size:22})]})]});
  const ftr=()=>new Footer({children:[new P({alignment:AL.CENTER,children:[new R({children:[PageNumber.CURRENT],font:F,size:20})]}),new P({alignment:AL.CENTER,spacing:{before:120},border:{top:{style:BS.SINGLE,size:6,color:'000000',space:4}},children:[new R({text:m.ftr,font:'Times New Roman',size:16})]})]});
@@ -312,7 +352,9 @@ async function toDocx(){
  return Packer.toBlob(doc)}
 let docBusy=false;$('#bDoc').onclick=async()=>{if(docBusy)return;docBusy=true;const bt=$('#bDoc');bt.disabled=true;try{dl(await toDocx(),(S.meta.sub||'user-guidance').replace(/[^\w-]+/g,'_')+'.docx');toast('Word terunduh. Saat membuka di Word klik "Yes" pada pertanyaan update fields supaya Daftar Isi & nomor halaman terisi.',9000)}catch(e){console.error(e);alert('Gagal export Word: '+e.message)}finally{docBusy=false;bt.disabled=false}};
 /* ---------- start ---------- */
-try{S=JSON.parse(localStorage.ugAuto||'null')}catch(e){}
-if(!S||!S.blocks){S=sample()}else{uid=Math.max(0,...S.blocks.map(b=>b.id))+1;if(!S.meta.cover)S.meta.cover='cover-astra.png';}
-edit();render();
+(async()=>{let o=null;try{o=await loadSaved()}catch(e){}
+ if(o&&o.blocks){adopt(o);if(!S.meta.cover)S.meta.cover='cover-astra.png'}else adopt(sample());
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ edit();render();
+ if(o)setSv('✓ Dokumen dipulihkan dari penyimpanan otomatis');else{setSv('');queueSave()}})();
 </script></body></html>
