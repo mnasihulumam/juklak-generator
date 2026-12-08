@@ -153,12 +153,12 @@ const htmlToMarkup=(html)=>{
   return walk(d).replace(/\n+$/,'').trim();
 };
 const markupToHtml=t=>inl(t);
-const DD=(k,l,items)=>`<div class="dd" data-dd="${k}"><button type="button" class="ddb">${l} ▾</button><div class="ddm">${items.map(([v,t,st])=>`<div class="ddi" data-v="${v}" ${st?`style="${st}"`:''}>${k==='color'||k==='hi'?`<span class="sw" style="background:${v}"></span>`:''}${t}</div>`).join('')}</div></div>`;
+const DD=(k,l,items)=>`<div class="dd" data-dd="${k}"><button type="button" class="ddb">${l} ▾</button><div class="ddm">${items.map(([v,t,st])=>`<div class="ddi" data-v="${v}" ${st?`style="${st}"`:''}>${(k==='color'||k==='hi')&&v?`<span class="sw" style="background:${v}"></span>`:''}${t}</div>`).join('')}</div></div>`;
 const fmtBtns=()=>`<button type="button" data-fmt="b" title="Tebal (Bold)"><b>B</b></button><button type="button" data-fmt="i" title="Miring (Italic)"><i>I</i></button><button type="button" data-fmt="u" title="Garis bawah"><u>U</u></button><button type="button" data-fmt="s" title="Coret (Strikethrough)"><s>S</s></button><button type="button" data-fmt="c" title="Kode"><code>&lt;/&gt;</code></button>`+
- DD('font','Font',['Calibri','Arial','Times New Roman','Georgia','Verdana','Consolas','Tahoma'].map(f=>[f,f,`font-family:'${f}'`]))+
- DD('color','Warna',[['#c00000','Merah'],['#0066cc','Biru'],['#008000','Hijau'],['#b36b00','Oranye'],['#6b2d8b','Ungu'],['#333333','Abu gelap'],['#000000','Hitam']])+
- DD('size','Size',[9,10,11,12,14,16,18].map(n=>[n,n]))+
- DD('hi','Highlight',[['#ffff00','Kuning'],['#90EE90','Hijau muda'],['#ADD8E6','Biru muda'],['#FFB6C1','Pink'],['#FFD580','Oranye muda']]);
+ DD('font','Font',[['','✕ Font default']].concat(['Calibri','Arial','Times New Roman','Georgia','Verdana','Consolas','Tahoma'].map(f=>[f,f,`font-family:'${f}'`])))+
+ DD('color','Warna',[['','✕ Warna default'],['#c00000','Merah'],['#0066cc','Biru'],['#008000','Hijau'],['#b36b00','Oranye'],['#6b2d8b','Ungu'],['#333333','Abu gelap'],['#000000','Hitam']])+
+ DD('size','Size',[['','✕ Size default']].concat([9,10,11,12,14,16,18].map(n=>[n,n])))+
+ DD('hi','Highlight',[['','✕ Hapus highlight'],['#ffff00','Kuning'],['#90EE90','Hijau muda'],['#ADD8E6','Biru muda'],['#FFB6C1','Pink'],['#FFD580','Oranye muda']]);
 const indOpts=v=>[0,1,2,3].map(n=>`<option value="${n}" ${+(v||0)==n?'selected':''}>${n===0?'Tidak':n}</option>`).join('');
 const TN={h1:'Judul bab (H1)',h2:'Sub-bab (H2)',h3:'Sub-sub-bab (H3)',p:'Paragraf',steps:'Langkah bernomor',bl:'Bullet',img:'Gambar',tb:'Tabel',note:'Catatan',pb:'Halaman baru'};
 function card(b,pad){let x='';const t=b.t;
@@ -211,10 +211,26 @@ ed.addEventListener('change',e=>{const t=e.target,c=t.closest('.card');
  if(t.dataset.m&&t.type=='checkbox'||t.dataset.k=='cont'||t.dataset.k=='hd'||t.dataset.k=='ind')render();if('f' in t.dataset&&t.files[0])setImg(c.dataset.id,t.files[0]);if(t.dataset.k=='al')render()});
 const closeDD=()=>document.querySelectorAll('.dd.open').forEach(d=>d.classList.remove('open'));
 document.addEventListener('click',e=>{if(!e.target.closest('.dd'))closeDD()});
+const clearFmt=(rich,a)=>{const SC='#010203',E=(k,v)=>document.execCommand(k,false,v);
+ if(a==='hi'){E('styleWithCSS',true);E('hiliteColor',SC)}else if(a==='color'){E('styleWithCSS',true);E('foreColor',SC)}else if(a==='font'){E('styleWithCSS',true);E('fontName','zzsentinel')}else if(a==='size'){applySize(rich,99)}
+ const rm=(el,props)=>{props.forEach(p=>el.style.removeProperty(p));if(el.tagName==='FONT'){el.removeAttribute('color');el.removeAttribute('face');el.removeAttribute('size')}if(!el.getAttribute('style'))el.removeAttribute('style');if((el.tagName==='SPAN'||el.tagName==='FONT')&&!el.attributes.length){while(el.firstChild)el.parentNode.insertBefore(el.firstChild,el);el.remove()}};
+ [...rich.querySelectorAll('[style],font')].forEach(el=>{const st=el.getAttribute('style')||'';
+  if(a==='hi'&&/background(-color)?:\s*rgb\(1, 2, 3\)/.test(st))rm(el,['background-color','background']);
+  else if(a==='color'&&(/(^|;)\s*color:\s*rgb\(1, 2, 3\)/.test(st)||el.getAttribute('color')===SC))rm(el,['color']);
+  else if(a==='font'&&/zzsentinel/i.test(st+(el.getAttribute('face')||'')))rm(el,['font-family']);
+  else if(a==='size'&&/font-size:\s*99pt/.test(st))rm(el,['font-size'])})};
+const toggleCode=rich=>{const sel=window.getSelection();if(!sel.rangeCount)return;const r=sel.getRangeAt(0);
+ const near=n=>{const el=n.nodeType===1?n:n.parentElement;return el&&el.closest?el.closest('code'):null};
+ const found=new Set();[...rich.querySelectorAll('code')].forEach(cd=>{if(r.intersectsNode(cd))found.add(cd)});
+ const a1=near(r.startContainer),a2=near(r.endContainer);if(a1&&rich.contains(a1))found.add(a1);if(a2&&rich.contains(a2))found.add(a2);
+ if(found.size){found.forEach(cd=>{while(cd.firstChild)cd.parentNode.insertBefore(cd.firstChild,cd);cd.remove()});rich.normalize();return}
+ const code=document.createElement('code');if(r.collapsed){code.textContent='kode';r.insertNode(code)}else{code.appendChild(r.extractContents());r.insertNode(code)}
+ const nr=document.createRange();nr.selectNodeContents(code);sel.removeAllRanges();sel.addRange(nr)};
 function applyFmt(c,a,v){if(!c)return;const rich=c.querySelector('[data-rich]'),ta=c.querySelector('textarea[data-k=x]'),blk=S.blocks.find(x=>x.id==c.dataset.id);if(!blk)return;
  if(rich){restoreSel(rich);const E=(k,val)=>document.execCommand(k,false,val),css=a==='font'||a==='color'||a==='hi';E('styleWithCSS',css);
   if(a==='b')E('bold');else if(a==='i')E('italic');else if(a==='u')E('underline');else if(a==='s')E('strikeThrough');
-  else if(a==='c'){const tx=window.getSelection().toString()||'kode';E('insertHTML','<code>'+esc(tx)+'</code>')}
+  else if(a==='c')toggleCode(rich);
+  else if(v===''&&(a==='font'||a==='color'||a==='hi'||a==='size'))clearFmt(rich,a);
   else if(a==='font')E('fontName',v);else if(a==='color')E('foreColor',v);else if(a==='hi')E('hiliteColor',v);else if(a==='size')applySize(rich,v);
   E('styleWithCSS',false);blk.x=htmlToMarkup(rich.innerHTML);upd();return}
  if(ta){const ss=ta.selectionStart,se=ta.selectionEnd,val=ta.value,tx=val.slice(ss,se)||'teks',M={b:['**','**'],i:['*','*'],u:['__','__'],s:['~~','~~'],c:['`','`'],font:['{f:'+v+'}','{/f}'],color:['{c:'+v+'}','{/c}'],size:['{s:'+v+'}','{/s}'],hi:['{h:'+v+'}','{/h}']}[a];if(!M)return;
