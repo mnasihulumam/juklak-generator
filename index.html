@@ -26,7 +26,7 @@ small.h{color:#778;display:block;margin-top:3px}
 .ind1{padding-left:28px}.ind2{padding-left:46px}.ind3{padding-left:64px}
 .st .ind1,.bl .ind1{padding-left:0}
 .nested-under{margin-left:28px;border-left:2px solid #d0d8e4;padding-left:10px}
-.nt{background:#eaf2fb;border-left:4px solid #00529b;padding:6px 9px}.nt.ind1{margin-left:28px}.nt.ind2{margin-left:46px}.nt.ind3{margin-left:64px}
+.nt{background:#eaf2fb;border-left:4px solid #00529b;padding:6px 9px;white-space:pre-wrap}.nt.ind1{margin-left:28px}.nt.ind2{margin-left:46px}.nt.ind3{margin-left:64px}
 .fg{margin:6px 0;text-align:center}.fg img,.ph{border:1px solid #c8d0da;display:inline-block;max-width:100%}.ph{color:#889;padding:55px 0;background:#f4f6f9;text-align:center}.fg figcaption{font:italic 9pt Calibri,Arial,sans-serif;color:#555;margin-top:3px;text-align:center}
 .t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5pt}.t td,.t th{border:1px solid #cfd6df;padding:4px 6px;vertical-align:top;overflow-wrap:anywhere}.t th{background:#003366;color:#fff;text-align:left}.t tr:nth-child(odd) td{background:#f8fafc}.t tr:nth-child(even) td{background:#f4f7fa}.t td:first-child{font-weight:600}
 .tt{font:700 14pt Calibri,Carlito,Arial,sans-serif;color:#003366;text-align:center;border-bottom:1.5px solid #003366;padding-bottom:4px;margin-bottom:12px}
@@ -184,10 +184,15 @@ const htmlToMarkup=(html)=>{
     if(tag==='code')return sw('`'+inner+'`');
     if(tag==='br')return '\n';
     if(tag==='span'||tag==='font')return sw(inner);
-    if(tag==='div'||tag==='p')return (node.previousSibling&&!/\n$/.test(walkPrevText(node))?'\n':'')+inner;
+    // contenteditable: <div>/<p> = baris baru; jaga blank line
+    if(tag==='div'||tag==='p'){
+      if(!inner || inner==='\n') return '\n';
+      const needLead = node.previousSibling && !/\n$/.test(walkPrevText(node));
+      return (needLead?'\n':'') + inner + (inner.endsWith('\n')?'':'\n');
+    }
     return inner;
   };
-  return walk(d).replace(/\n+$/,'').trim();
+  return walk(d).replace(/\n+$/,'').replace(/^\n+/,'');
 };
 const markupToHtml=t=>inl(t);
 const DD=(k,l,items)=>`<div class="dd" data-dd="${k}"><button type="button" class="ddb">${l} ▾</button><div class="ddm">${items.map(([v,t,st])=>`<div class="ddi" data-v="${v}" ${st?`style="${st}"`:''}>${(k==='color'||k==='hi')&&v?`<span class="sw" style="background:${v}"></span>`:''}${t}</div>`).join('')}</div></div>`;
@@ -201,7 +206,7 @@ const indOpts=v=>[0,1,2,3].map(n=>`<option value="${n}" ${+(v||0)==n?'selected':
 const TN={h1:'Judul bab (H1)',h2:'Sub-bab (H2)',h3:'Sub-sub-bab (H3)',p:'Paragraf',steps:'Langkah bernomor',bl:'Bullet',img:'Gambar',tb:'Tabel',note:'Catatan',pb:'Halaman baru'};
 function card(b,pad){let x='';const t=b.t;
  if(/^h/.test(t))x=`<input data-k="x" value="${esc(b.x)}">`;
- else if(t=='p'||t=='note')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Edit seperti di preview. Select teks → pakai toolbar (B I U S, Font, Warna, Size, Highlight).</small>`;
+ else if(t=='p'||t=='note')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Edit seperti di preview. Select teks → pakai toolbar (B I U S, Font, Warna, Size, Highlight). Tekan <b>Enter</b> untuk ganti baris (tampil di preview).</small>`;
  else if(t=='steps')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label><input type="checkbox" data-k="cont" ${b.cont?'checked':''}> lanjut nomor sebelumnya</label> mulai dari <input type="number" data-k="start" value="${b.start||1}" style="width:60px"></div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Enter = langkah baru. Select teks lalu pakai toolbar. Indent membuat langkah menjorok ke kanan (berguna di bawah langkah lain atau di dalam sub-bab).</small>`;
  else if(t=='bl')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Enter = poin baru. Pakai Indent supaya bullet berada di bawah langkah (sejajar teks langkah).</small>`;
  else if(t=='tb')x=`<div class="fmt">${fmtBtns()}</div><textarea data-k="x" rows="5" style="font-family:monospace;white-space:pre">${esc(b.x)}</textarea><div class="row"><label><input type="checkbox" data-k="hd" ${b.hd?'checked':''}> baris pertama = header</label> <label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select></div><small class="h">1 baris = 1 baris tabel, kolom dipisah | atau Tab. Indent agar tabel sejajar di bawah langkah/bullet.</small>`;
@@ -244,6 +249,15 @@ ed.addEventListener('input',e=>{const t=e.target,c=t.closest('.card');
  if(t.type=='range')c.querySelector('.lb').textContent=lbl(b.w);upd()});
 ed.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.rich)return;const c=t.closest('.card');if(!c)return;const b=S.blocks.find(x=>x.id==c.dataset.id);if(b){b.x=htmlToMarkup(t.innerHTML);upd()}});
 ed.addEventListener('blur',e=>{const t=e.target;if(!t.dataset||!t.dataset.rich)return;const c=t.closest('.card');if(!c)return;const b=S.blocks.find(x=>x.id==c.dataset.id);if(b){b.x=htmlToMarkup(t.innerHTML);upd()}},true);
+/* Enter di richedit → <br> supaya ganti baris konsisten (paragraf, catatan, langkah, bullet) */
+ed.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.shiftKey)return;
+  const t=e.target;if(!t.dataset||!t.dataset.rich)return;
+  e.preventDefault();
+  document.execCommand('insertHTML',false,'<br>');
+  const c=t.closest('.card');if(!c)return;
+  const b=S.blocks.find(x=>x.id==c.dataset.id);if(b){b.x=htmlToMarkup(t.innerHTML);upd()}
+});
 ed.addEventListener('change',e=>{const t=e.target,c=t.closest('.card');
   if(t.id=='fCov'&&t.files[0])return readImg(t.files[0],(d)=>{S.meta.cover=d.src;upd();render()});
  if(t.dataset.m&&t.type=='checkbox'||t.dataset.k=='cont'||t.dataset.k=='hd'||t.dataset.k=='ind'||t.dataset.k=='ta')render();if('f' in t.dataset&&t.files[0])setImg(c.dataset.id,t.files[0]);if(t.dataset.k=='al')render()});
@@ -279,7 +293,11 @@ ed.addEventListener('click',e=>{let t=e.target;const bt=t.closest('button');if(b
  const db=e.target.closest('.ddb');if(db){const dd=db.parentElement,was=dd.classList.contains('open');closeDD();if(!was)dd.classList.add('open');return}
  if(t.dataset.fmt){applyFmt(c,t.dataset.fmt);return}
  if(t.id=='bCov'){S.meta.cover='';upd();return render()}if(t.id=='bCovDef'){S.meta.cover='cover-astra.png';upd();return render()}
- if(c&&!t.dataset.a&&sel!=c.dataset.id){sel=c.dataset.id;edit();markPv()}
+ if(c&&!t.dataset.a&&sel!=c.dataset.id){sel=c.dataset.id;edit();markPv();
+  // scroll preview ke blok yang diklik di kiri
+  const pvEl=document.querySelector(`#pages .u[data-b="${sel}"]`);
+  if(pvEl)pvEl.scrollIntoView({block:'center',behavior:'smooth'});
+}
  if(t.dataset.a=='foldall'||t.dataset.a=='unfoldall'){const fo=t.dataset.a=='foldall';S.blocks.forEach(b=>{if(/^h/.test(b.t))b.fold=fo});if(fo)sel=null;edit();return}
  if(t.dataset.a=='hidehelp'){localStorage.ugHelp='0';edit();return}
  if(t.dataset.add){const i=S.blocks.findIndex(b=>b.id==sel),nb=B(t.dataset.add,{h1:'Judul bab',h2:'Sub-bab',h3:'Sub-sub-bab',p:'Teks paragraf',steps:'Langkah 1\nLangkah 2',bl:'Poin 1\nPoin 2',tb:'Kolom 1|Kolom 2\nIsi|Isi',note:'Isi catatan'}[t.dataset.add]||'');S.blocks.splice(i<0?S.blocks.length:i+1,0,nb);sel=nb.id;edit();upd();ed.querySelector(`[data-id="${nb.id}"]`).scrollIntoView({block:'center'});return}
@@ -295,7 +313,7 @@ document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])]
  let b=S.blocks.find(x=>x.id==sel&&x.t=='img'&&!x.src);if(!b){b=B('img','',{cap:''});const i=S.blocks.findIndex(x=>x.id==sel);S.blocks.splice(i<0?S.blocks.length:i+1,0,b)}sel=b.id;setImg(b.id,f)});
 ed.addEventListener('dragover',e=>e.preventDefault());ed.addEventListener('drop',e=>{const c=e.target.closest('.card'),f=e.dataTransfer.files[0];if(c&&f&&f.type.startsWith('image/')){e.preventDefault();const b=S.blocks.find(x=>x.id==c.dataset.id);if(b.t=='img')setImg(b.id,f)}});
 function markPv(){document.querySelectorAll('.u.on').forEach(e=>e.classList.remove('on'));if(sel!=null)document.querySelectorAll(`.u[data-b="${sel}"]`).forEach(e=>e.classList.add('on'))}
-$('#pages').addEventListener('click',e=>{const u=e.target.closest('.u[data-b]');if(!u)return;sel=u.dataset.b;edit();markPv();const c=$('#ed').querySelector(`[data-id="${sel}"]`);if(c)c.scrollIntoView({block:'nearest'})});
+$('#pages').addEventListener('click',e=>{const u=e.target.closest('.u[data-b]');if(!u)return;sel=u.dataset.b;edit();markPv();const c=$('#ed').querySelector(`[data-id="${sel}"]`);if(c)c.scrollIntoView({block:'center',behavior:'smooth'})});
 $('#bHelp').onclick=()=>{localStorage.ugHelp='1';edit();$('#ed').scrollTop=0};
 /* ---------- proyek, PDF ---------- */
 $('#bNew').onclick=async()=>{if(confirm('Mulai dokumen baru dari template? Dokumen saat ini otomatis dicadangkan dan bisa dipulihkan lewat tombol Riwayat.')){await saveNow();await backupNow('sebelum dokumen baru');adopt(sample());edit();upd();render()}};
@@ -327,8 +345,8 @@ async function toDocx(){
  const body=[];
  for(const o of M){const b=o.b;
   if(o.l!=null)body.push(new P({heading:[HL.HEADING_1,HL.HEADING_2,HL.HEADING_3][o.l],pageBreakBefore:o.l==0&&m.h1b&&body.length>0,numbering:m.num?{reference:'hd',level:o.l}:undefined,children:[new R({text:b.x})]}));
-  else if(b.t=='p')body.push(new P({alignment:TA(b),indent:{left:IP[b.ind||0]},children:runs(b.x)}));
-  else if(b.t=='note')body.push(new P({alignment:TA(b),shading:{type:ShadingType.CLEAR,fill:'EAF2FB',color:'auto'},border:{left:{style:BS.SINGLE,size:24,color:'00529B',space:6}},indent:{left:140+IP[b.ind||0]},spacing:{before:80,after:120},children:[...runs('Catatan: ',{bold:true}),...runs(b.x)]}));
+  else if(b.t=='p'){const lines=String(b.x).split('\n');lines.forEach((ln,i)=>body.push(new P({alignment:TA(b),indent:{left:IP[b.ind||0]},spacing:{after:i===lines.length-1?80:40},children:runs(ln)})));}
+  else if(b.t=='note'){const lines=String(b.x).split('\n');lines.forEach((ln,i)=>{const kids=i===0?[...runs('Catatan: ',{bold:true}),...runs(ln)]:runs(ln);body.push(new P({alignment:TA(b),shading:{type:ShadingType.CLEAR,fill:'EAF2FB',color:'auto'},border:{left:{style:BS.SINGLE,size:24,color:'00529B',space:6}},indent:{left:140+IP[b.ind||0]},spacing:{before:i===0?80:0,after:i===lines.length-1?120:40},children:kids}))});}
   else if(b.t=='steps')o.items.forEach(s=>body.push(new P({alignment:TA(b),indent:{left:540+IS[b.ind||0],hanging:360},numbering:{reference:'s'+o.ref,level:0},children:runs(s)})));
   else if(b.t=='bl')b.x.split('\n').filter(s=>s.trim()).forEach(s=>body.push(new P({alignment:TA(b),indent:{left:540+IS[b.ind||0],hanging:270},numbering:{reference:'bl',level:0},children:runs(s)})));
   else if(b.t=='pb')body.push(new P({children:[new PageBreak()]}));
