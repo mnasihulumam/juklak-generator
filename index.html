@@ -196,7 +196,7 @@ const htmlToMarkup=(html)=>{
 };
 const markupToHtml=t=>inl(t);
 const DD=(k,l,items)=>`<div class="dd" data-dd="${k}"><button type="button" class="ddb">${l} ▾</button><div class="ddm">${items.map(([v,t,st])=>`<div class="ddi" data-v="${v}" ${st?`style="${st}"`:''}>${(k==='color'||k==='hi')&&v?`<span class="sw" style="background:${v}"></span>`:''}${t}</div>`).join('')}</div></div>`;
-const fmtBtns=()=>`<button type="button" data-fmt="b" title="Tebal (Bold)"><b>B</b></button><button type="button" data-fmt="i" title="Miring (Italic)"><i>I</i></button><button type="button" data-fmt="u" title="Garis bawah"><u>U</u></button><button type="button" data-fmt="s" title="Coret (Strikethrough)"><s>S</s></button><button type="button" data-fmt="c" title="Kode"><code>&lt;/&gt;</code></button>`+
+const fmtBtns=()=>`<button type="button" data-fmt="b" title="Tebal (Bold)"><b>B</b></button><button type="button" data-fmt="i" title="Miring (Italic)"><i>I</i></button><button type="button" data-fmt="u" title="Garis bawah"><u>U</u></button><button type="button" data-fmt="s" title="Coret (Strikethrough)"><s>S</s></button><button type="button" data-fmt="c" title="Kode"><code>&lt;/&gt;</code></button><button type="button" data-fmt="ul" title="Bullet list (•)">•</button><button type="button" data-fmt="ol" title="Nomor (1. 2. 3.)">1.</button><button type="button" data-fmt="al" title="Huruf (a. b. c.)">a.</button>`+
  DD('font','Font',[['','✕ Font default']].concat(['Calibri','Arial','Times New Roman','Georgia','Verdana','Consolas','Tahoma'].map(f=>[f,f,`font-family:'${f}'`])))+
  DD('color','Warna',[['','✕ Warna default'],['#c00000','Merah'],['#0066cc','Biru'],['#008000','Hijau'],['#b36b00','Oranye'],['#6b2d8b','Ungu'],['#333333','Abu gelap'],['#000000','Hitam']])+
  DD('size','Size',[['','✕ Size default']].concat([9,10,11,12,14,16,18].map(n=>[n,n])))+
@@ -206,7 +206,7 @@ const indOpts=v=>[0,1,2,3].map(n=>`<option value="${n}" ${+(v||0)==n?'selected':
 const TN={h1:'Judul bab (H1)',h2:'Sub-bab (H2)',h3:'Sub-sub-bab (H3)',p:'Paragraf',steps:'Langkah bernomor',bl:'Bullet',img:'Gambar',tb:'Tabel',note:'Catatan',pb:'Halaman baru'};
 function card(b,pad){let x='';const t=b.t;
  if(/^h/.test(t))x=`<input data-k="x" value="${esc(b.x)}">`;
- else if(t=='p'||t=='note')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Edit seperti di preview. Select teks → pakai toolbar (B I U S, Font, Warna, Size, Highlight). Tekan <b>Enter</b> untuk ganti baris (tampil di preview).</small>`;
+ else if(t=='p'||t=='note')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Edit seperti di preview. Select teks → pakai toolbar (B I U S, Font, Warna, Size, Highlight). Tekan <b>Enter</b> untuk ganti baris. Pilih baris lalu klik <b>•</b> / <b>1.</b> / <b>a.</b> untuk list otomatis.</small>`;
  else if(t=='steps')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label><input type="checkbox" data-k="cont" ${b.cont?'checked':''}> lanjut nomor sebelumnya</label> mulai dari <input type="number" data-k="start" value="${b.start||1}" style="width:60px"></div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Enter = langkah baru. Select teks lalu pakai toolbar. Indent membuat langkah menjorok ke kanan (berguna di bawah langkah lain atau di dalam sub-bab).</small>`;
  else if(t=='bl')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Enter = poin baru. Pakai Indent supaya bullet berada di bawah langkah (sejajar teks langkah).</small>`;
  else if(t=='tb')x=`<div class="fmt">${fmtBtns()}</div><textarea data-k="x" rows="5" style="font-family:monospace;white-space:pre">${esc(b.x)}</textarea><div class="row"><label><input type="checkbox" data-k="hd" ${b.hd?'checked':''}> baris pertama = header</label> <label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select></div><small class="h">1 baris = 1 baris tabel, kolom dipisah | atau Tab. Indent agar tabel sejajar di bawah langkah/bullet.</small>`;
@@ -278,14 +278,67 @@ const toggleCode=rich=>{const sel=window.getSelection();if(!sel.rangeCount)retur
  if(found.size){found.forEach(cd=>{while(cd.firstChild)cd.parentNode.insertBefore(cd.firstChild,cd);cd.remove()});rich.normalize();return}
  const code=document.createElement('code');if(r.collapsed){code.textContent='kode';r.insertNode(code)}else{code.appendChild(r.extractContents());r.insertNode(code)}
  const nr=document.createRange();nr.selectNodeContents(code);sel.removeAllRanges();sel.addRange(nr)};
+const stripListPrefix=s=>s.replace(/^\s*(?:[•\-\*]|\d+[\.\)]|[a-zA-Z][\.\)])\s+/,'');
+const prefixLines=(text,kind)=>{
+  const letters='abcdefghijklmnopqrstuvwxyz';
+  const lines=String(text).split('\n');
+  let n=0;
+  return lines.map(ln=>{
+    const bare=stripListPrefix(ln);
+    // keep pure empty lines as-is
+    if(!bare.trim())return ln.endsWith('\n')||ln===''?ln:'';
+    n++;
+    const body=bare.replace(/^\s+/,'').replace(/\s+$/,'');
+    if(kind==='ul')return '• '+body;
+    if(kind==='ol')return n+'. '+body;
+    if(kind==='al')return letters[(n-1)%26]+'. '+body;
+    return ln;
+  }).join('\n');
+};
+function applyListToRich(rich,kind){
+  const sel=window.getSelection();
+  // prefer selected text; if none, use whole content
+  let text='', range=null;
+  if(sel&&sel.rangeCount&&rich.contains(sel.anchorNode)){
+    range=sel.getRangeAt(0);
+    text=range.toString();
+  }
+  if(!text){
+    // no selection → treat whole editor content as target
+    text=htmlToMarkup(rich.innerHTML);
+    const prefixed=prefixLines(text,kind);
+    rich.innerHTML=markupToHtml(prefixed).replace(/\n/g,'<br>');
+    return;
+  }
+  // expand selection to full lines for cleaner list
+  const prefixed=prefixLines(text,kind);
+  range.deleteContents();
+  // insert with <br> for newlines
+  const parts=prefixed.split('\n');
+  parts.forEach((p,i)=>{
+    if(i)range.insertNode(document.createElement('br'));
+    if(p){const tn=document.createTextNode(p);range.insertNode(tn);range.setStartAfter(tn)}
+  });
+  sel.removeAllRanges();
+}
 function applyFmt(c,a,v){if(!c)return;const rich=c.querySelector('[data-rich]'),ta=c.querySelector('textarea[data-k=x]'),blk=S.blocks.find(x=>x.id==c.dataset.id);if(!blk)return;
- if(rich){restoreSel(rich);const E=(k,val)=>document.execCommand(k,false,val),css=a==='font'||a==='color'||a==='hi';E('styleWithCSS',css);
+ if(rich){restoreSel(rich);
+  if(a==='ul'||a==='ol'||a==='al'){applyListToRich(rich,a);blk.x=htmlToMarkup(rich.innerHTML);upd();return}
+  const E=(k,val)=>document.execCommand(k,false,val),css=a==='font'||a==='color'||a==='hi';E('styleWithCSS',css);
   if(a==='b')E('bold');else if(a==='i')E('italic');else if(a==='u')E('underline');else if(a==='s')E('strikeThrough');
   else if(a==='c')toggleCode(rich);
   else if(v===''&&(a==='font'||a==='color'||a==='hi'||a==='size'))clearFmt(rich,a);
   else if(a==='font')E('fontName',v);else if(a==='color')E('foreColor',v);else if(a==='hi')E('hiliteColor',v);else if(a==='size')applySize(rich,v);
   E('styleWithCSS',false);blk.x=htmlToMarkup(rich.innerHTML);upd();return}
- if(ta){const ss=ta.selectionStart,se=ta.selectionEnd,val=ta.value,tx=val.slice(ss,se)||'teks',M={b:['**','**'],i:['*','*'],u:['__','__'],s:['~~','~~'],c:['`','`'],font:['{f:'+v+'}','{/f}'],color:['{c:'+v+'}','{/c}'],size:['{s:'+v+'}','{/s}'],hi:['{h:'+v+'}','{/h}']}[a];if(!M)return;
+ if(ta){
+  if(a==='ul'||a==='ol'||a==='al'){
+    const ss=ta.selectionStart,se=ta.selectionEnd,val=ta.value;
+    // expand to whole lines
+    let a0=ss,a1=se;while(a0>0&&val[a0-1]!=='\n')a0--;while(a1<val.length&&val[a1]!=='\n')a1++;
+    const chunk=val.slice(a0,a1),prefixed=prefixLines(chunk,a);
+    ta.value=val.slice(0,a0)+prefixed+val.slice(a1);ta.focus();
+    ta.setSelectionRange(a0,a0+prefixed.length);blk.x=ta.value;upd();return}
+  const ss=ta.selectionStart,se=ta.selectionEnd,val=ta.value,tx=val.slice(ss,se)||'teks',M={b:['**','**'],i:['*','*'],u:['__','__'],s:['~~','~~'],c:['`','`'],font:['{f:'+v+'}','{/f}'],color:['{c:'+v+'}','{/c}'],size:['{s:'+v+'}','{/s}'],hi:['{h:'+v+'}','{/h}']}[a];if(!M)return;
   ta.value=val.slice(0,ss)+M[0]+tx+M[1]+val.slice(se);ta.focus();ta.setSelectionRange(ss+M[0].length,ss+M[0].length+tx.length);blk.x=ta.value;upd()}}
 ed.addEventListener('paste',e=>{const r=e.target.closest&&e.target.closest('[data-rich]');if(!r)return;if([...(e.clipboardData?.items||[])].some(i=>i.type.startsWith('image/')))return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
 ed.addEventListener('click',e=>{let t=e.target;const bt=t.closest('button');if(bt&&ed.contains(bt))t=bt;if(t.tagName==='SELECT')return;const c=t.closest('.card');
