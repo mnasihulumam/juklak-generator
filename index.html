@@ -164,7 +164,7 @@ const walkPrevText=n=>{const p=n.previousSibling;return p?(p.nodeType===3?p.text
 const htmlToMarkup=(html)=>{
   const d=document.createElement('div');d.innerHTML=html;
   const walk=(node)=>{
-    if(node.nodeType===3)return node.textContent;
+    if(node.nodeType===3)return node.textContent.replace(/\u200B/g,'');
     if(node.nodeType!==1)return '';
     const tag=node.tagName.toLowerCase();
     let inner=[...node.childNodes].map(walk).join('');
@@ -249,12 +249,13 @@ ed.addEventListener('input',e=>{const t=e.target,c=t.closest('.card');
  if(t.type=='range')c.querySelector('.lb').textContent=lbl(b.w);upd()});
 ed.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.rich)return;const c=t.closest('.card');if(!c)return;const b=S.blocks.find(x=>x.id==c.dataset.id);if(b){b.x=htmlToMarkup(t.innerHTML);upd()}});
 ed.addEventListener('blur',e=>{const t=e.target;if(!t.dataset||!t.dataset.rich)return;const c=t.closest('.card');if(!c)return;const b=S.blocks.find(x=>x.id==c.dataset.id);if(b){b.x=htmlToMarkup(t.innerHTML);upd()}},true);
-/* Enter di richedit → <br> supaya ganti baris konsisten (paragraf, catatan, langkah, bullet) */
+/* Enter di richedit → selalu ganti baris (tanpa perlu Shift) */
 ed.addEventListener('keydown',e=>{
-  if(e.key!=='Enter'||e.shiftKey)return;
+  if(e.key!=='Enter')return;
   const t=e.target;if(!t.dataset||!t.dataset.rich)return;
   e.preventDefault();
-  document.execCommand('insertHTML',false,'<br>');
+  // Sisipkan <br> + zero-width space agar kursor pindah ke baris baru dengan benar
+  document.execCommand('insertHTML',false,'<br>\u200B');
   const c=t.closest('.card');if(!c)return;
   const b=S.blocks.find(x=>x.id==c.dataset.id);if(b){b.x=htmlToMarkup(t.innerHTML);upd()}
 });
@@ -285,8 +286,7 @@ const prefixLines=(text,kind)=>{
   let n=0;
   return lines.map(ln=>{
     const bare=stripListPrefix(ln);
-    // keep pure empty lines as-is
-    if(!bare.trim())return ln.endsWith('\n')||ln===''?ln:'';
+    if(!bare.trim())return ''; // keep blank line
     n++;
     const body=bare.replace(/^\s+/,'').replace(/\s+$/,'');
     if(kind==='ul')return '• '+body;
@@ -296,30 +296,54 @@ const prefixLines=(text,kind)=>{
   }).join('\n');
 };
 function applyListToRich(rich,kind){
+  // Selalu kerja di level teks markup biar newline tidak hilang
+  let full=htmlToMarkup(rich.innerHTML);
   const sel=window.getSelection();
-  // prefer selected text; if none, use whole content
-  let text='', range=null;
+  let selText='';
   if(sel&&sel.rangeCount&&rich.contains(sel.anchorNode)){
-    range=sel.getRangeAt(0);
-    text=range.toString();
+    selText=(sel.toString()||'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
   }
-  if(!text){
-    // no selection → treat whole editor content as target
-    text=htmlToMarkup(rich.innerHTML);
-    const prefixed=prefixLines(text,kind);
-    rich.innerHTML=markupToHtml(prefixed).replace(/\n/g,'<br>');
-    return;
+  if(selText&&selText.trim()){
+    // Cari blok terpilih di full text, perluas ke seluruh baris
+    // Coba match langsung; kalau gagal (karena beda whitespace), match per baris
+    let idx=full.indexOf(selText);
+    if(idx<0){
+      // fallback: ambil baris-baris yang overlap dengan selection text
+      const selLines=selText.split('\n').map(s=>s.trim()).filter(Boolean);
+      const fullLines=full.split('\n');
+      let start=-1,end=-1;
+      for(let i=0;i<fullLines.length;i++){
+        const bare=stripListPrefix(fullLines[i]).trim();
+        if(selLines.some(s=>bare===s||bare.includes(s)||s.includes(bare))){
+          if(start<0)start=i;
+          end=i;
+        }
+      }
+      if(start>=0){
+        const before=fullLines.slice(0,start).join('\n');
+        const chunk=fullLines.slice(start,end+1).join('\n');
+        const after=fullLines.slice(end+1).join('\n');
+        full=(before?(before+'\n'):'')+prefixLines(chunk,kind)+(after?('\n'+after):'');
+      }else{
+        full=prefixLines(full,kind);
+      }
+    }else{
+      let start=idx,end=idx+selText.length;
+      while(start>0&&full[start-1]!=='\n')start--;
+      while(end<full.length&&full[end]!=='\n')end++;
+      const before=full.slice(0,start);
+      const chunk=full.slice(start,end);
+      const after=full.slice(end);
+      full=before+prefixLines(chunk,kind)+after;
+    }
+  }else{
+    full=prefixLines(full,kind);
   }
-  // expand selection to full lines for cleaner list
-  const prefixed=prefixLines(text,kind);
-  range.deleteContents();
-  // insert with <br> for newlines
-  const parts=prefixed.split('\n');
-  parts.forEach((p,i)=>{
-    if(i)range.insertNode(document.createElement('br'));
-    if(p){const tn=document.createTextNode(p);range.insertNode(tn);range.setStartAfter(tn)}
-  });
-  sel.removeAllRanges();
+  // Tulis ulang ke editor, jaga <br> untuk tiap baris
+  rich.innerHTML=markupToHtml(full).replace(/\n/g,'<br>');
+  // taruh kursor di akhir
+  const range=document.createRange();range.selectNodeContents(rich);range.collapse(false);
+  const s=window.getSelection();s.removeAllRanges();s.addRange(range);
 }
 function applyFmt(c,a,v){if(!c)return;const rich=c.querySelector('[data-rich]'),ta=c.querySelector('textarea[data-k=x]'),blk=S.blocks.find(x=>x.id==c.dataset.id);if(!blk)return;
  if(rich){restoreSel(rich);
