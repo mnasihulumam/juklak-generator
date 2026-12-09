@@ -1,5 +1,14 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#003366">
+<meta name="description" content="Generator dokumen User Guidance / Juklak">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Juklak Generator">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>User Guidance Generator</title>
 <style>
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;font:13px system-ui,Arial,sans-serif;background:#e6eaf0;color:#1d2733;display:flex;flex-direction:column}
@@ -48,7 +57,7 @@ small.h{color:#778;display:block;margin-top:3px}
 </style></head><body>
 <div class="top"><b>User Guidance Generator</b>
 <button id="bNew">Baru</button><button id="bHelp">Cara pakai</button><button id="bSave">Simpan proyek</button><label class="btn">Buka proyek<input type="file" accept=".json" id="fOpen" hidden></label><button id="bHist" title="Pulihkan dari cadangan otomatis">Riwayat</button><span id="sv" class="noprint"></span>
-<span style="flex:1"></span>Zoom <input type="range" id="zm" min="40" max="130" value="85" style="width:90px">
+<span style="flex:1"></span><button id="bInstall" class="noprint" style="display:none" title="Install aplikasi ke laptop">⬇ Install app</button> Zoom <input type="range" id="zm" min="40" max="130" value="85" style="width:90px">
 <button id="bDoc">Export Word (.docx)</button><button id="bPdf" class="pri">Export PDF</button></div>
 <main><div id="ed"></div><div id="pv"><div id="pages"></div></div></main>
 <div id="mz" class="mz"></div>
@@ -452,4 +461,25 @@ let docBusy=false;$('#bDoc').onclick=async()=>{if(docBusy)return;docBusy=true;co
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  edit();render();
  if(o)setSv('✓ Dokumen dipulihkan dari penyimpanan otomatis');else{setSv('');queueSave()}})();
+
+/* ---------- PWA: service worker + install ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('SW register failed',e));
+  });
+}
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  const b=$('#bInstall');
+  if(b){b.style.display='';b.onclick=async()=>{
+    b.style.display='none';
+    if(!deferredPrompt)return;
+    deferredPrompt.prompt();
+    try{await deferredPrompt.userChoice}catch(err){}
+    deferredPrompt=null;
+  }};
+});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;const b=$('#bInstall');if(b)b.style.display='none'});
 </script></body></html>
