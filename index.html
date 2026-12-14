@@ -76,7 +76,7 @@ const coverSrc=c=>(!c?'':(c==='cover-astra.png'?COVER_DEF:c));
 const roman=n=>['','i','ii','iii','iv','v','vi','vii','viii'][n]||n,CWP=554,MAXH=920;
 let uid=1,sel=null,S=null;
 const B=(t,x='',o={})=>({id:uid++,t,x,w:80,al:'center',hd:true,cont:true,ind:0,...o});
-function sample(){return{meta:{title:'User Guidance',sub:'[Nama Fitur / Modul Aplikasi]',hdr:'INTERNAL',ftr:'CORPORATE INFORMATION SYSTEMS & TECHNOLOGY - PT ASTRA INTERNATIONAL TBK',cover:'cover-astra.png',ty:28,num:true,h1b:false},blocks:[
+function sample(){return{meta:{title:'User Guidance',sub:'[Nama Fitur / Modul Aplikasi]',hdr:'INTERNAL',ftr:'CORPORATE INFORMATION SYSTEMS & TECHNOLOGY - PT ASTRA INTERNATIONAL TBK',cover:'cover-astra.png',ty:28,num:true,numColor:'',numBold:true,numSep:'.',h1b:false},blocks:[
 B('h1','Pendahuluan'),B('h2','Tujuan Dokumen'),B('p','Dokumen User Guidance ini disusun sebagai panduan operasional bagi pengguna dalam menjalankan fitur **[Nama Fitur / Modul]** pada sistem [SAP / Nama Aplikasi].'),
 B('h2','Informasi Umum Aplikasi / T-Code'),B('tb','Komponen|Keterangan\nNama Fitur / Modul|[Isi Nama Fitur]\nT-Code / Menu Path|[Contoh: ZPYGFIR00344]\nVersi Dokumen & Tanggal|[v1.0 - Desember 2026]'),
 B('h1','Panduan Penggunaan Fitur'),B('h2','[Nama Sub-Fitur / Proses 1]'),B('h3','Langkah-Langkah Eksekusi'),
@@ -88,7 +88,7 @@ B('h1','Lampiran / Catatan Tambahan'),B('bl','[Tambahkan catatan, FAQ, atau matr
 /* ---------- model: penomoran otomatis ---------- */
 function model(){const c=[0,0,0],M=[];let ch=0,fig=0,cont=null,ref=0;
  for(const b of S.blocks){const o={b};
-  if(/^h[123]$/.test(b.t)){const l=+b.t[1]-1;c[l]++;for(let i=l+1;i<3;i++)c[i]=0;o.l=l;o.num=S.meta.num?c.slice(0,l+1).join('.')+(l?'':'.'):'';if(!l){ch=c[0];fig=0}cont=null}
+  if(/^h[123]$/.test(b.t)){const l=+b.t[1]-1;c[l]++;for(let i=l+1;i<3;i++)c[i]=0;o.l=l;o.num=S.meta.num?c.slice(0,l+1).join(S.meta.numSep||'.')+(!l&&(S.meta.numSep||'.')==='.'?'.':''):'';if(!l){ch=c[0];fig=0}cont=null}
   else if(b.t=='steps'){o.items=b.x.split('\n').filter(s=>s.trim());if(b.cont&&cont){o.ref=cont.ref;o.start=cont.next}else{o.ref=++ref;o.start=+b.start||1}cont={ref:o.ref,next:o.start+o.items.length}}
   else if(b.t=='img'&&b.cap){fig++;o.fig='Gambar '+(ch?ch+'.':'')+fig}
   M.push(o)}return M}
@@ -99,7 +99,7 @@ const rows=b=>{const r=b.x.split('\n').filter(l=>l.trim()).map(l=>l.split(/\t|\|
 /* ---------- unit untuk paginasi ---------- */
 function units(M){const U=[];let tb=0;
  for(const o of M){const b=o.b,u=h=>U.push({h:`<div class="u" data-b="${b.id}">${h}</div>`,b:b.id});
-  if(o.l!=null){U.push({h:`<div class="u" data-b="${b.id}"><div class="h h${o.l+1}">${o.num?esc(o.num+' '):''}${inl(b.x)}</div></div>`,keep:1,hd:{l:o.l,t:(o.num?o.num+' ':'')+stripMarkup(b.x)},h1:o.l==0,b:b.id})}
+  if(o.l!=null){U.push({h:`<div class="u" data-b="${b.id}"><div class="h h${o.l+1}">${numHtml(o.num)}${inl(b.x)}</div></div>`,keep:1,hd:{l:o.l,t:(o.num?o.num+' ':'')+stripMarkup(b.x)},h1:o.l==0,b:b.id})}
   else if(b.t=='p'){const ic=b.ind?` ind${b.ind}`:'';u(`<p class="${ic.trim()}"${tas(b)}>${inl(b.x)}</p>`);}
   else if(b.t=='note'){const ic=b.ind?` ind${b.ind}`:'';u(`<div class="nt${ic}"${tas(b)}><b>Catatan:</b> ${inl(b.x)}</div>`);}
   else if(b.t=='steps'){const ic=b.ind?` ind${b.ind}`:'';o.items.forEach((s,i)=>u(`<div class="st${ic}"><b>${o.start+i}.</b><span${tas(b)}>${inl(s)}</span></div>`));}
@@ -146,7 +146,7 @@ async function loadSaved(){let best=null;
  try{const j=localStorage.ugAuto;if(j){const o=JSON.parse(j);if(o&&o.blocks)best={ts:+localStorage.ugAutoTs||0,S:o}}}catch(e){}
  try{const r=await tx('kv','readonly',s=>s.get('cur'));if(r&&r.json){const o=JSON.parse(r.json);if(o&&o.blocks&&(!best||r.ts>=best.ts))best={ts:r.ts,S:o}}}catch(e){}
  return best&&best.S}
-function adopt(o){const d=sample();S=o;if(!S.meta)S.meta=d.meta;if(!Array.isArray(S.blocks))S.blocks=[];uid=Math.max(0,...S.blocks.map(b=>b.id||0))+1;sel=null}
+function adopt(o){const d=sample();S=o;if(!S.meta)S.meta=d.meta;['numColor','numBold','numSep','num','h1b','ty','title','sub','hdr','ftr','cover'].forEach(k=>{if(S.meta[k]===undefined)S.meta[k]=d.meta[k]});if(!Array.isArray(S.blocks))S.blocks=[];uid=Math.max(0,...S.blocks.map(b=>b.id||0))+1;sel=null}
 async function showHist(){await saveNow();let list=[];try{list=await tx('bk','readonly',s=>s.getAll())}catch(e){}
  list.sort((a,b)=>b.ts-a.ts);const ov=document.createElement('div');ov.className='ov noprint';
  ov.innerHTML=`<div><b>Riwayat cadangan otomatis</b><small class="h">Dokumen tersimpan otomatis di browser ini. Cadangan dibuat tiap beberapa menit dan sebelum dokumen diganti (maks. ${MAXBK} terakhir).</small>`+(list.length?list.map(x=>`<div class="row" style="justify-content:space-between;border-top:1px solid #e3e8ef;padding:6px 0"><span>${new Date(x.ts).toLocaleString('id-ID')}<br><small class="h">${esc(x.title||'(tanpa judul)')} · ${x.n} blok · ${esc(x.why||'')}</small></span><button data-ts="${x.ts}">Pulihkan</button></div>`).join(''):'<p>Belum ada cadangan.</p>')+`<div class="row" style="justify-content:flex-end;margin-top:8px"><button data-close="1">Tutup</button></div></div>`;
@@ -205,6 +205,7 @@ const htmlToMarkup=(html)=>{
 };
 const markupToHtml=t=>inl(t);
 const stripMarkup=t=>String(t??'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/__(.+?)__/g,'$1').replace(/~~(.+?)~~/g,'$1').replace(/\*(.+?)\*/g,'$1').replace(/`(.+?)`/g,'$1').replace(/\{c:[#\w]+\}(.+?)\{\/c\}/g,'$1').replace(/\{s:\d+\}(.+?)\{\/s\}/g,'$1').replace(/\{h:[#\w]+\}(.+?)\{\/h\}/g,'$1').replace(/\{f:[\w\s-]+\}(.+?)\{\/f\}/g,'$1').replace(/\n+/g,' ').trim();
+const numHtml=n=>{if(!n)return'';const m=S.meta,st=[];if(m.numColor)st.push('color:'+m.numColor);if(m.numBold!==false)st.push('font-weight:700');const s=st.length?' style="'+st.join(';')+'"':'';return'<span class="hn"'+s+'>'+esc(n)+' </span>'};
 const DD=(k,l,items)=>`<div class="dd" data-dd="${k}"><button type="button" class="ddb">${l} ▾</button><div class="ddm">${items.map(([v,t,st])=>`<div class="ddi" data-v="${v}" ${st?`style="${st}"`:''}>${(k==='color'||k==='hi')&&v?`<span class="sw" style="background:${v}"></span>`:''}${t}</div>`).join('')}</div></div>`;
 const fmtBtns=()=>`<button type="button" data-fmt="b" title="Tebal (Bold)"><b>B</b></button><button type="button" data-fmt="i" title="Miring (Italic)"><i>I</i></button><button type="button" data-fmt="u" title="Garis bawah"><u>U</u></button><button type="button" data-fmt="s" title="Coret (Strikethrough)"><s>S</s></button><button type="button" data-fmt="c" title="Kode"><code>&lt;/&gt;</code></button><button type="button" data-fmt="ul" title="Bullet list (•)">•</button><button type="button" data-fmt="ol" title="Nomor (1. 2. 3.)">1.</button><button type="button" data-fmt="al" title="Huruf (a. b. c.)">a.</button>`+
  DD('font','Font',[['','✕ Font default']].concat(['Calibri','Arial','Times New Roman','Georgia','Verdana','Consolas','Tahoma'].map(f=>[f,f,`font-family:'${f}'`])))+
@@ -242,7 +243,27 @@ function edit(){const m=S.meta,f=(k,l)=>`<label>${l}</label><input data-m="${k}"
  <button type="button" id="bCovDef" title="Kembalikan ke cover Astra">Pakai default Astra</button></div>
  <small class="h">Default: cover-astra.png. Bisa diganti dengan gambar sendiri.</small>
  <label>Posisi judul cover (${m.ty}% dari atas)</label><input type="range" data-m="ty" min="10" max="80" value="${m.ty}">
- <label><input type="checkbox" data-m="num" ${m.num?'checked':''}> Penomoran heading otomatis (1. / 1.1 / 1.1.1)</label><label><input type="checkbox" data-m="h1b" ${m.h1b?'checked':''}> Setiap bab (H1) mulai di halaman baru</label></details>
+ <label><input type="checkbox" data-m="num" ${m.num?'checked':''}> Penomoran heading otomatis</label>
+ <div class="row" style="margin-top:4px;${m.num?'':'opacity:.45;pointer-events:none'}">
+  <label style="margin:0">Pemisah</label>
+  <select data-m="numSep" style="width:90px">
+   <option value="." ${ (m.numSep||'.')=='.'?'selected':''}>1.1.1</option>
+   <option value="-" ${m.numSep=='-'?'selected':''}>1-1-1</option>
+   <option value=" " ${m.numSep==' '?'selected':''}>1 1 1</option>
+  </select>
+  <label style="margin:0">Warna nomor</label>
+  <select data-m="numColor" style="width:130px">
+   <option value="" ${!m.numColor?'selected':''}>Ikuti heading</option>
+   <option value="#003366" ${m.numColor=='#003366'?'selected':''}>Biru gelap</option>
+   <option value="#00529b" ${m.numColor=='#00529b'?'selected':''}>Biru</option>
+   <option value="#c00000" ${m.numColor=='#c00000'?'selected':''}>Merah</option>
+   <option value="#333333" ${m.numColor=='#333333'?'selected':''}>Abu gelap</option>
+   <option value="#000000" ${m.numColor=='#000000'?'selected':''}>Hitam</option>
+  </select>
+  <label style="margin:0"><input type="checkbox" data-m="numBold" ${m.numBold!==false?'checked':''}> Nomor tebal</label>
+ </div>
+ <small class="h">Nomor terpisah dari teks judul — warna/format judul tidak mengubah nomor, dan sebaliknya.</small>
+ <label><input type="checkbox" data-m="h1b" ${m.h1b?'checked':''}> Setiap bab (H1) mulai di halaman baru</label></details>
  <div class="add"><small>Tambah setelah blok terpilih (atau di akhir):</small>${Object.keys(AB).map(k=>`<button class="pl" data-add="${k}">${AB[k]}</button>`).join('')}<button data-a="foldall">Lipat semua sub-bab</button><button data-a="unfoldall">Buka semua</button></div>${cards||'<small class="h">Belum ada blok. Mulai dengan + Bab (H1).</small>'}`;
  $('#ed').scrollTop=top}
 const lvOf=b=>{let l=0;for(const x of S.blocks){if(/^h[123]$/.test(x.t))l=+x.t[1];if(x===b)break}return l};
@@ -254,7 +275,7 @@ const applySize=(rich,pt)=>{document.execCommand('styleWithCSS',false,false);doc
 // tombol toolbar: jangan curi fokus/seleksi dari editor
 ed.addEventListener('mousedown',e=>{const b=e.target.closest&&e.target.closest('.fmt button,.ddi');if(b)e.preventDefault()});
 ed.addEventListener('input',e=>{const t=e.target,c=t.closest('.card');
- if(t.dataset.m){S.meta[t.dataset.m]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;if(t.type=='range')t.previousElementSibling.textContent=`Posisi judul cover (${t.value}% dari atas)`;return upd()}
+ if(t.dataset.m){S.meta[t.dataset.m]=t.type=='checkbox'?t.checked:t.type=='range'?+t.value:t.value;if(t.type=='range')t.previousElementSibling.textContent=`Posisi judul cover (${t.value}% dari atas)`;if(t.dataset.m==='num'){edit();return upd()}return upd()}
  if(!c||!t.dataset.k)return;const b=S.blocks.find(x=>x.id==c.dataset.id);b[t.dataset.k]=t.type=='checkbox'?t.checked:(t.type=='range'||t.type=='number'||t.dataset.k=='ind')?+t.value:t.value;
  if(t.type=='range')c.querySelector('.lb').textContent=lbl(b.w);upd()});
 ed.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.rich)return;const c=t.closest('.card');if(!c)return;const b=S.blocks.find(x=>x.id==c.dataset.id);if(b){b.x=htmlToMarkup(t.innerHTML);upd()}});
@@ -431,7 +452,7 @@ async function toDocx(){
  (seen=>M.filter(o=>o.ref&&!seen.has(o.ref)&&seen.add(o.ref)))(new Set).forEach(o=>cfg.push({reference:'s'+o.ref,levels:[{level:0,format:LF.DECIMAL,start:o.start,text:'%1.',alignment:AL.LEFT,style:{paragraph:{indent:{left:540,hanging:360}},run:{bold:true}}}]}));
  const body=[];
  for(const o of M){const b=o.b;
-  if(o.l!=null)body.push(new P({heading:[HL.HEADING_1,HL.HEADING_2,HL.HEADING_3][o.l],pageBreakBefore:o.l==0&&m.h1b&&body.length>0,numbering:m.num?{reference:'hd',level:o.l}:undefined,children:runs(b.x)}));
+  if(o.l!=null){const nSt={bold:m.numBold!==false};if(m.numColor)nSt.color=m.numColor.replace(/^#/,'');const kids=o.num?[new R({text:o.num+' ',font:F,...nSt}),...runs(b.x)]:[...runs(b.x)];body.push(new P({heading:[HL.HEADING_1,HL.HEADING_2,HL.HEADING_3][o.l],pageBreakBefore:o.l==0&&m.h1b&&body.length>0,children:kids}));}
   else if(b.t=='p'){const lines=String(b.x).split('\n');lines.forEach((ln,i)=>body.push(new P({alignment:TA(b),indent:{left:IP[b.ind||0]},spacing:{after:i===lines.length-1?80:40},children:runs(ln)})));}
   else if(b.t=='note'){const lines=String(b.x).split('\n');lines.forEach((ln,i)=>{const kids=i===0?[...runs('Catatan: ',{bold:true}),...runs(ln)]:runs(ln);body.push(new P({alignment:TA(b),shading:{type:ShadingType.CLEAR,fill:'EAF2FB',color:'auto'},border:{left:{style:BS.SINGLE,size:24,color:'00529B',space:6}},indent:{left:140+IP[b.ind||0]},spacing:{before:i===0?80:0,after:i===lines.length-1?120:40},children:kids}))});}
   else if(b.t=='steps')o.items.forEach(s=>body.push(new P({alignment:TA(b),indent:{left:540+IS[b.ind||0],hanging:360},numbering:{reference:'s'+o.ref,level:0},children:runs(s)})));
