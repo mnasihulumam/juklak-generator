@@ -99,7 +99,7 @@ const rows=b=>{const r=b.x.split('\n').filter(l=>l.trim()).map(l=>l.split(/\t|\|
 /* ---------- unit untuk paginasi ---------- */
 function units(M){const U=[];let tb=0;
  for(const o of M){const b=o.b,u=h=>U.push({h:`<div class="u" data-b="${b.id}">${h}</div>`,b:b.id});
-  if(o.l!=null){U.push({h:`<div class="u" data-b="${b.id}"><div class="h h${o.l+1}">${esc((o.num?o.num+' ':'')+b.x)}</div></div>`,keep:1,hd:{l:o.l,t:(o.num?o.num+' ':'')+b.x},h1:o.l==0,b:b.id})}
+  if(o.l!=null){U.push({h:`<div class="u" data-b="${b.id}"><div class="h h${o.l+1}">${o.num?esc(o.num+' '):''}${inl(b.x)}</div></div>`,keep:1,hd:{l:o.l,t:(o.num?o.num+' ':'')+stripMarkup(b.x)},h1:o.l==0,b:b.id})}
   else if(b.t=='p'){const ic=b.ind?` ind${b.ind}`:'';u(`<p class="${ic.trim()}"${tas(b)}>${inl(b.x)}</p>`);}
   else if(b.t=='note'){const ic=b.ind?` ind${b.ind}`:'';u(`<div class="nt${ic}"${tas(b)}><b>Catatan:</b> ${inl(b.x)}</div>`);}
   else if(b.t=='steps'){const ic=b.ind?` ind${b.ind}`:'';o.items.forEach((s,i)=>u(`<div class="st${ic}"><b>${o.start+i}.</b><span${tas(b)}>${inl(s)}</span></div>`));}
@@ -204,6 +204,7 @@ const htmlToMarkup=(html)=>{
   return walk(d).replace(/\n+$/,'').replace(/^\n+/,'');
 };
 const markupToHtml=t=>inl(t);
+const stripMarkup=t=>String(t??'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/__(.+?)__/g,'$1').replace(/~~(.+?)~~/g,'$1').replace(/\*(.+?)\*/g,'$1').replace(/`(.+?)`/g,'$1').replace(/\{c:[#\w]+\}(.+?)\{\/c\}/g,'$1').replace(/\{s:\d+\}(.+?)\{\/s\}/g,'$1').replace(/\{h:[#\w]+\}(.+?)\{\/h\}/g,'$1').replace(/\{f:[\w\s-]+\}(.+?)\{\/f\}/g,'$1').replace(/\n+/g,' ').trim();
 const DD=(k,l,items)=>`<div class="dd" data-dd="${k}"><button type="button" class="ddb">${l} ▾</button><div class="ddm">${items.map(([v,t,st])=>`<div class="ddi" data-v="${v}" ${st?`style="${st}"`:''}>${(k==='color'||k==='hi')&&v?`<span class="sw" style="background:${v}"></span>`:''}${t}</div>`).join('')}</div></div>`;
 const fmtBtns=()=>`<button type="button" data-fmt="b" title="Tebal (Bold)"><b>B</b></button><button type="button" data-fmt="i" title="Miring (Italic)"><i>I</i></button><button type="button" data-fmt="u" title="Garis bawah"><u>U</u></button><button type="button" data-fmt="s" title="Coret (Strikethrough)"><s>S</s></button><button type="button" data-fmt="c" title="Kode"><code>&lt;/&gt;</code></button><button type="button" data-fmt="ul" title="Bullet list (•)">•</button><button type="button" data-fmt="ol" title="Nomor (1. 2. 3.)">1.</button><button type="button" data-fmt="al" title="Huruf (a. b. c.)">a.</button>`+
  DD('font','Font',[['','✕ Font default']].concat(['Calibri','Arial','Times New Roman','Georgia','Verdana','Consolas','Tahoma'].map(f=>[f,f,`font-family:'${f}'`])))+
@@ -214,7 +215,7 @@ const taOpts=v=>[['','Kiri'],['center','Tengah'],['right','Kanan'],['justify','K
 const indOpts=v=>[0,1,2,3].map(n=>`<option value="${n}" ${+(v||0)==n?'selected':''}>${n===0?'Tidak':n}</option>`).join('');
 const TN={h1:'Judul bab (H1)',h2:'Sub-bab (H2)',h3:'Sub-sub-bab (H3)',p:'Paragraf',steps:'Langkah bernomor',bl:'Bullet',img:'Gambar',tb:'Tabel',note:'Catatan',pb:'Halaman baru'};
 function card(b,pad){let x='';const t=b.t;
- if(/^h/.test(t))x=`<input data-k="x" value="${esc(b.x)}">`;
+ if(/^h/.test(t))x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1" style="min-height:36px">${markupToHtml(b.x)}</div><small class="h">Judul bisa diformat seperti paragraf: select teks lalu pakai toolbar (B I U S, Font, Warna, Size, Highlight). Hindari Enter berlebih — judul idealnya 1 baris.</small>`;
  else if(t=='p'||t=='note')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Edit seperti di preview. Select teks → pakai toolbar (B I U S, Font, Warna, Size, Highlight). Tekan <b>Enter</b> untuk ganti baris. Pilih baris lalu klik <b>•</b> / <b>1.</b> / <b>a.</b> untuk list otomatis.</small>`;
  else if(t=='steps')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label><input type="checkbox" data-k="cont" ${b.cont?'checked':''}> lanjut nomor sebelumnya</label> mulai dari <input type="number" data-k="start" value="${b.start||1}" style="width:60px"></div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Enter = langkah baru. Select teks lalu pakai toolbar. Indent membuat langkah menjorok ke kanan (berguna di bawah langkah lain atau di dalam sub-bab).</small>`;
  else if(t=='bl')x=`<div class="fmt">${fmtBtns()}</div><div class="richedit" contenteditable="true" data-rich="1">${markupToHtml(b.x)}</div><div class="row"><label>Indent</label><select data-k="ind" style="width:70px">${indOpts(b.ind)}</select><label>Rata</label><select data-k="ta" style="width:150px">${taOpts(b.ta)}</select></div><small class="h">Enter = poin baru. Pakai Indent supaya bullet berada di bawah langkah (sejajar teks langkah).</small>`;
@@ -224,7 +225,7 @@ function card(b,pad){let x='';const t=b.t;
   <div class="row">Lebar <input type="range" data-k="w" min="10" max="100" value="${b.w}" style="flex:1"> <b class="lb">${lbl(b.w)}</b></div>
   <div class="row">${[25,50,75,100].map(v=>`<button data-w="${v}">${v}%</button>`).join('')}<select data-k="al" style="width:auto"><option value="left" ${b.al=='left'?'selected':''}>Kiri</option><option value="center" ${b.al=='center'?'selected':''}>Tengah</option><option value="right" ${b.al=='right'?'selected':''}>Kanan</option></select></div>`;
  else x='<small class="h">Memaksa konten berikutnya mulai di halaman baru.</small>';
- const sm=(b.x||b.cap||'').replace(/\n/g,' ').slice(0,50)||(t=='img'?(b.src?'(gambar terpasang)':'(belum ada gambar)'):''),open=sel==b.id,fl=/^h/.test(t)?`<button data-a="fold" title="Lipat / buka isi sub-bab ini">${b.fold?'▸':'▾'}</button>`:'';
+ const sm=stripMarkup(b.x||b.cap||'').slice(0,50)||(t=='img'?(b.src?'(gambar terpasang)':'(belum ada gambar)'):''),open=sel==b.id,fl=/^h/.test(t)?`<button data-a="fold" title="Lipat / buka isi sub-bab ini">${b.fold?'▸':'▾'}</button>`:'';
  return`<div class="card ${open?'sel':''}" data-id="${b.id}" style="margin-left:${pad*10}px"><div class="ch">${fl}<span><i>${TN[t]}</i><b class="sm">${esc(sm)}</b></span><button data-a="up" title="Naik">↑</button><button data-a="dn" title="Turun">↓</button><button data-a="dup" title="Duplikat">⧉</button><button data-a="del" title="Hapus">✕</button></div>${open?`<div class="cb">${x}</div>`:''}</div>`}
 const lbl=w=>w+'% ('+(w/100*14.65).toFixed(1)+' cm)';
 const AB={h1:'+ Bab (H1)',h2:'+ Sub-bab (H2)',h3:'+ Sub-sub (H3)',p:'+ Paragraf',steps:'+ Langkah',bl:'+ Bullet',img:'+ Gambar',tb:'+ Tabel',note:'+ Catatan',pb:'+ Halaman baru'};
@@ -430,7 +431,7 @@ async function toDocx(){
  (seen=>M.filter(o=>o.ref&&!seen.has(o.ref)&&seen.add(o.ref)))(new Set).forEach(o=>cfg.push({reference:'s'+o.ref,levels:[{level:0,format:LF.DECIMAL,start:o.start,text:'%1.',alignment:AL.LEFT,style:{paragraph:{indent:{left:540,hanging:360}},run:{bold:true}}}]}));
  const body=[];
  for(const o of M){const b=o.b;
-  if(o.l!=null)body.push(new P({heading:[HL.HEADING_1,HL.HEADING_2,HL.HEADING_3][o.l],pageBreakBefore:o.l==0&&m.h1b&&body.length>0,numbering:m.num?{reference:'hd',level:o.l}:undefined,children:[new R({text:b.x})]}));
+  if(o.l!=null)body.push(new P({heading:[HL.HEADING_1,HL.HEADING_2,HL.HEADING_3][o.l],pageBreakBefore:o.l==0&&m.h1b&&body.length>0,numbering:m.num?{reference:'hd',level:o.l}:undefined,children:runs(b.x)}));
   else if(b.t=='p'){const lines=String(b.x).split('\n');lines.forEach((ln,i)=>body.push(new P({alignment:TA(b),indent:{left:IP[b.ind||0]},spacing:{after:i===lines.length-1?80:40},children:runs(ln)})));}
   else if(b.t=='note'){const lines=String(b.x).split('\n');lines.forEach((ln,i)=>{const kids=i===0?[...runs('Catatan: ',{bold:true}),...runs(ln)]:runs(ln);body.push(new P({alignment:TA(b),shading:{type:ShadingType.CLEAR,fill:'EAF2FB',color:'auto'},border:{left:{style:BS.SINGLE,size:24,color:'00529B',space:6}},indent:{left:140+IP[b.ind||0]},spacing:{before:i===0?80:0,after:i===lines.length-1?120:40},children:kids}))});}
   else if(b.t=='steps')o.items.forEach(s=>body.push(new P({alignment:TA(b),indent:{left:540+IS[b.ind||0],hanging:360},numbering:{reference:'s'+o.ref,level:0},children:runs(s)})));
